@@ -79,7 +79,9 @@ function openCard(i){
   const idx=full||!hit.length?s.paras.map((_,k)=>k):hit;
   $('#mBody').innerHTML=idx.map(k=>'<p>'+markup(s.paras[k],card.hl)+'</p>').join('')+(hit.length&&s.paras.length>hit.length?'<button class="btn" id="mToggle" style="margin-top:6px">'+(full?'Sadece ilgili paragrafı göster':'Tüm alt başlığı göster ('+s.paras.length+' paragraf)')+'</button>':'');
   $('#modal').hidden=false;document.body.style.overflow='hidden';
-  requestAnimationFrame(()=>{const m=$('#mBody mark');const b=$('#mBody');b.scrollTop=0;if(m)b.scrollTop=Math.max(0,m.offsetTop-b.offsetTop-60)});
+  requestAnimationFrame(()=>{const b=$('#mBody');let fs=17;b.style.fontSize=fs+'px';b.style.lineHeight='1.6';
+    while(b.scrollHeight>b.clientHeight+1&&fs>10.5){fs-=.5;b.style.fontSize=fs+'px';b.style.lineHeight=fs<13?'1.45':'1.55'}
+    b.scrollTop=0;if(b.scrollHeight>b.clientHeight+1){const m=$('#mBody mark');if(m)b.scrollTop=Math.max(0,m.offsetTop-b.offsetTop-40)}});
   $('#mKnown').style.opacity=progress[card.id]==='known'?.6:1;$('#mReview').style.opacity=progress[card.id]==='review'?.6:1;
 }
 function closeModal(){window.__full=false;$('#modal').hidden=true;document.body.style.overflow='';renderChapter();renderSidebar($('#chSearch').value)}
