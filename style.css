@@ -54,7 +54,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mini{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 10px;font-size:13px}
 .mini:hover{border-color:var(--acc)}
 .empty{text-align:center;color:var(--mut);padding:60px 10px}
-.home .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .tile{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px}
 .tile:hover{border-color:var(--acc)}.tile .n{color:var(--acc);font-weight:800}.tile .tt{display:block;margin:4px 0;font-weight:600;font-size:15px}.tile small{color:var(--mut)}
 .modal{position:fixed;inset:0;background:rgba(3,8,18,.7);z-index:50;display:grid;place-items:center;padding:14px;backdrop-filter:blur(3px)}
