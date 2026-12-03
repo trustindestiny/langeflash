@@ -101,7 +101,6 @@ document.addEventListener('click',e=>{
   if(t.id==='mPrev')return step(-1);if(t.id==='mNext')return step(1);
   if(t.id==='mKnown'){mark(list[mi].id,'known');openCard(mi);if(mi<list.length-1)step(1);return}
   if(t.id==='mReview'){mark(list[mi].id,'review');openCard(mi);if(mi<list.length-1)step(1);return}
-  if(t.id==='themeBtn'){const d=document.documentElement,n=d.dataset.theme==='light'?'dark':'light';d.dataset.theme=n;store.set('lf-theme',n);document.querySelector('meta[name=theme-color]').content=n==='light'?'#f4f6fb':'#0f1b2d'}
 });
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if($('#modal').hidden)return;if(e.key==='Escape')closeModal();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
@@ -109,7 +108,7 @@ $('#chSearch').addEventListener('input',e=>renderSidebar(e.target.value));
 document.querySelector('.brand').addEventListener('click',()=>location.hash='#/');
 function route(){const m=location.hash.match(/#\/ch\/(\d+)/);if(m)openChapter(+m[1]);else{home();openMenu(false)}}
 window.addEventListener('hashchange',route);
-document.documentElement.dataset.theme=store.get('lf-theme','dark');
+document.documentElement.dataset.theme='light';
 (async()=>{
   try{INDEX=await j('data/index.json')}catch(e){$('#view').innerHTML='<div class="empty">Veri yüklenemedi.</div>';return}
   renderSidebar();route();
