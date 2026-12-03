@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lange Flash — Klinik Anesteziyoloji</title>
+<meta name="description" content="Morgan & Mikhail Klinik Anesteziyoloji (7. baskı) bölüm bölüm flashcard çalışma uygulaması">
+<meta name="theme-color" content="#0f1b2d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lange Flash">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar" class="sidebar" aria-label="Bölümler">
+    <div class="brand">
+      <div class="logo">L</div>
+      <div><b>Lange Flash</b><small>Klinik Anesteziyoloji · 7. baskı</small></div>
+    </div>
+    <div class="search"><input id="chSearch" type="search" placeholder="Bölüm ara…" autocomplete="off"></div>
+    <nav id="chList" class="chlist"></nav>
+  </aside>
+  <div id="scrim" class="scrim"></div>
+  <main class="main">
+    <header class="topbar">
+      <button id="menuBtn" class="icon-btn" aria-label="Bölümler"><span></span><span></span><span></span></button>
+      <div id="crumb" class="crumb">Lange Flash</div>
+      <button id="themeBtn" class="icon-btn txt" aria-label="Tema">🌓</button>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+</div>
+<div id="modal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <header class="sheet-head">
+      <div class="sheet-meta"><div id="mTitle" class="sheet-title"></div><div id="mSub" class="sheet-sub"></div></div>
+      <button id="mClose" class="icon-btn txt" aria-label="Kapat">✕</button>
+    </header>
+    <div class="qbox"><div class="qlabel" id="mTopic"></div><div id="mQ" class="q"></div><div class="aline"><span class="alabel">Cevap</span> <mark id="mA"></mark></div></div>
+    <article id="mBody" class="reader"></article>
+    <footer class="sheet-foot">
+      <button id="mPrev" class="btn">← Önceki</button>
+      <div class="mid">
+        <button id="mReview" class="btn warn">↻ Tekrar</button>
+        <button id="mKnown" class="btn ok">✓ Bildim</button>
+      </div>
+      <button id="mNext" class="btn">Sonraki →</button>
+    </footer>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

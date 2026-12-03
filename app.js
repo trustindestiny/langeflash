@@ -1,0 +1,118 @@
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let INDEX=null,CUR=null,progress=store.get('lf-progress',{}),flt={sec:null,status:'all',shuffle:false,show:false},list=[],mi=-1,cache={};
+const KS=["KISIM I","KISIM II","KISIM III","KISIM IV","KISIM V"];
+
+async function j(url){const r=await fetch(url);if(!r.ok)throw new Error(url);return r.json()}
+async function chap(n){if(cache[n])return cache[n];return cache[n]=await j('data/ch'+n+'.json')}
+
+function renderSidebar(q=''){
+  const el=$('#chList');let h='',last='';
+  const nq=q.trim().toLocaleLowerCase('tr');
+  for(const c of INDEX.chapters){
+    if(nq&&!(c.title.toLocaleLowerCase('tr').includes(nq)||String(c.no)===nq))continue;
+    if(c.kisim!==last){last=c.kisim;h+=`<div class="kisim">${esc(c.kisim)} · ${esc(c.kisimTitle)}</div>`}
+    const done=Object.keys(progress).filter(k=>k.startsWith(c.no+'-')&&progress[k]==='known').length;
+    h+=`<button class="ch${c.cards?'':' soon'}${CUR&&CUR.no===c.no?' on':''}" data-n="${c.no}"><span class="n">${c.no}</span><span class="t">${esc(c.title)}</span><span class="c">${c.cards?(done+'/'+c.cards):'yakında'}</span></button>`;
+  }
+  el.innerHTML=h||'<div class="empty">Sonuç yok</div>';
+}
+function openMenu(o){document.body.classList.toggle('menu',o)}
+
+function home(){
+  CUR=null;$('#crumb').textContent='Lange Flash';renderSidebar($('#chSearch').value);
+  const ready=INDEX.chapters.filter(c=>c.cards),total=ready.reduce((a,c)=>a+c.cards,0);
+  const known=Object.values(progress).filter(v=>v==='known').length;
+  let h=`<div class="hero home"><div class="ks">Morgan & Mikhail · 7. baskı</div><h1>Klinik Anesteziyoloji Flashcard</h1><div class="meta">59 bölüm · ${ready.length} bölüm hazır · ${total} kart · ${known} bildim</div></div><div class="panel"><h2>Bölümler</h2><div class="tiles">`;
+  for(const c of INDEX.chapters)h+=`<button class="tile${c.cards?'':' soon'}" data-n="${c.no}" style="${c.cards?'':'opacity:.5'}"><span class="n">Bölüm ${c.no}</span><span class="tt">${esc(c.title)}</span><small>${c.cards?c.cards+' kart':'yakında'}</small></button>`;
+  h+='</div></div>';$('#view').innerHTML=h;$('#view').scrollTop=0;
+}
+
+async function openChapter(n,keep){
+  const meta=INDEX.chapters.find(c=>c.no===n);if(!meta)return home();
+  if(!meta.cards){CUR={no:n};renderSidebar($('#chSearch').value);$('#crumb').textContent='Bölüm '+n;
+    $('#view').innerHTML=`<div class="hero"><div class="ks">${esc(meta.kisim)} · ${esc(meta.kisimTitle)}</div><h1>Bölüm ${n}. ${esc(meta.title)}</h1></div><div class="empty">Bu bölümün kartları hazırlanıyor.</div>`;openMenu(false);return}
+  $('#view').innerHTML='<div class="empty">Yükleniyor…</div>';
+  try{CUR=await chap(n)}catch(e){$('#view').innerHTML='<div class="empty">Bölüm verisi yüklenemedi (çevrimdışı ve önbellekte yok).</div>';return}
+  if(!keep)flt={sec:null,status:'all',shuffle:false,show:flt.show};
+  openMenu(false);renderSidebar($('#chSearch').value);$('#crumb').textContent='Bölüm '+n+' · '+CUR.title;
+  renderChapter();if(!keep)$('#view').scrollTop=0;
+}
+function counts(){const m={};CUR.cards.forEach(c=>m[c.sec]=(m[c.sec]||0)+1);return m}
+function renderChapter(){
+  const c=CUR,cm=counts();
+  const known=c.cards.filter(x=>progress[x.id]==='known').length,rev=c.cards.filter(x=>progress[x.id]==='review').length;
+  let h=`<div class="hero"><div class="ks">${esc(c.kisim)} · ${esc(c.kisimTitle)}</div><h1>Bölüm ${c.no}. ${esc(c.title)}</h1><div class="meta">Kitap s. ${c.pages[0]}–${c.pages[1]} · ${c.cards.length} kart</div><div class="prog"><i style="width:${known/c.cards.length*100}%"></i></div><div class="stats"><span>✓ ${known} bildim</span><span>↻ ${rev} tekrar</span><span>${c.cards.length-known-rev} yeni</span></div></div>`;
+  h+=`<div class="panel"><h2>Alt başlıklar</h2><div class="topics"><button class="chip${flt.sec==null?' on':''}" data-sec="all">Tümü <b>${c.cards.length}</b></button>`;
+  c.sections.forEach(s=>{if(cm[s.id])h+=`<button class="chip${flt.sec===s.id?' on':''}" data-sec="${s.id}">${esc(titleCase(s.title))} <b>${cm[s.id]}</b></button>`});
+  h+='</div></div>';
+  h+=`<div class="tools"><button class="btn${flt.show?' on':''}" id="tShow">Cevapları göster</button><button class="btn${flt.shuffle?' on':''}" id="tShuf">⇄ Karıştır</button><button class="btn${flt.status==='review'?' on':''}" id="tRev">↻ Sadece tekrar</button><button class="btn${flt.status==='new'?' on':''}" id="tNew">Sadece yeni</button><button class="btn" id="tReset">Sıfırla</button></div>`;
+  list=c.cards.filter(x=>(flt.sec==null||x.sec===flt.sec)&&(flt.status==='all'||(flt.status==='review'&&progress[x.id]==='review')||(flt.status==='new'&&!progress[x.id])));
+  if(flt.shuffle)list=shuffle(list.slice());
+  h+=`<div class="grid${flt.show?' show':''}" id="grid">`;
+  list.forEach((x,i)=>{const st=progress[x.id]||'';h+=`<div class="card ${st}" data-i="${i}"><div class="top"><span class="tag">${esc(x.topic)}</span><span>${esc(titleCase(c.sections[x.sec].title))}</span></div><button class="qq" data-open="${i}">${esc(x.q)}</button><div class="ans">${esc(x.a)}</div><div class="row"><button class="mini" data-peek="${i}">Cevap</button><button class="mini" data-ok="${i}">✓ Bildim</button><button class="mini" data-rv="${i}">↻ Tekrar</button></div></div>`});
+  h+='</div>';if(!list.length)h+='<div class="empty">Bu filtrede kart yok.</div>';
+  const top=$('#view').scrollTop;$('#view').innerHTML=h;$('#view').scrollTop=top;
+}
+function titleCase(s){if(s!==s.toLocaleUpperCase('tr'))return s;return s.toLocaleLowerCase('tr').replace(/(^|[\s(\/-])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase('tr'))}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a}
+function mark(id,v){if(progress[id]===v)delete progress[id];else progress[id]=v;store.set('lf-progress',progress)}
+
+function markup(text,hls){
+  const ranges=[];
+  for(const h of hls){let i=text.indexOf(h);if(i>=0)ranges.push([i,i+h.length])}
+  ranges.sort((a,b)=>a[0]-b[0]);const merged=[];
+  for(const r of ranges){const l=merged[merged.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else merged.push(r.slice())}
+  let out='',p=0;for(const [a,b] of merged){out+=esc(text.slice(p,a))+'<mark>'+esc(text.slice(a,b))+'</mark>';p=b}
+  return out+esc(text.slice(p));
+}
+function openCard(i){
+  mi=i;const card=list[i],s=CUR.sections[card.sec];
+  $('#mTitle').textContent='Bölüm '+CUR.no+' · '+titleCase(s.title);
+  $('#mSub').textContent='Kitap s. '+s.pages[0]+(s.pages[1]!==s.pages[0]?'–'+s.pages[1]:'')+' · Kart '+(i+1)+'/'+list.length;
+  $('#mTopic').textContent=card.topic;$('#mQ').textContent=card.q;$('#mA').textContent=card.a;
+  $('#mBody').innerHTML=s.paras.map(p=>'<p>'+markup(p,card.hl)+'</p>').join('');
+  $('#modal').hidden=false;document.body.style.overflow='hidden';
+  requestAnimationFrame(()=>{const m=$('#mBody mark');const b=$('#mBody');b.scrollTop=0;if(m)b.scrollTop=Math.max(0,m.offsetTop-b.offsetTop-60)});
+  $('#mKnown').style.opacity=progress[card.id]==='known'?.6:1;$('#mReview').style.opacity=progress[card.id]==='review'?.6:1;
+}
+function closeModal(){$('#modal').hidden=true;document.body.style.overflow='';renderChapter();renderSidebar($('#chSearch').value)}
+function step(d){const n=mi+d;if(n>=0&&n<list.length)openCard(n)}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,.scrim');if(!t)return;
+  if(t.classList.contains('scrim'))return openMenu(false);
+  if(t.id==='menuBtn')return openMenu(true);
+  if(t.dataset.n&&(t.classList.contains('ch')||t.classList.contains('tile')))return location.hash='#/ch/'+t.dataset.n;
+  if(t.dataset.sec!==undefined){flt.sec=t.dataset.sec==='all'?null:+t.dataset.sec;return renderChapter()}
+  if(t.id==='tShow'){flt.show=!flt.show;return renderChapter()}
+  if(t.id==='tShuf'){flt.shuffle=!flt.shuffle;return renderChapter()}
+  if(t.id==='tRev'){flt.status=flt.status==='review'?'all':'review';return renderChapter()}
+  if(t.id==='tNew'){flt.status=flt.status==='new'?'all':'new';return renderChapter()}
+  if(t.id==='tReset'){if(confirm('Bu bölümdeki ilerleme sıfırlansın mı?')){CUR.cards.forEach(c=>delete progress[c.id]);store.set('lf-progress',progress);renderChapter();renderSidebar($('#chSearch').value)}return}
+  if(t.dataset.open!==undefined)return openCard(+t.dataset.open);
+  if(t.dataset.peek!==undefined){t.closest('.card').classList.toggle('open');return}
+  if(t.dataset.ok!==undefined){mark(list[+t.dataset.ok].id,'known');renderChapter();return renderSidebar($('#chSearch').value)}
+  if(t.dataset.rv!==undefined){mark(list[+t.dataset.rv].id,'review');return renderChapter()}
+  if(t.id==='mClose')return closeModal();
+  if(t.id==='mPrev')return step(-1);if(t.id==='mNext')return step(1);
+  if(t.id==='mKnown'){mark(list[mi].id,'known');openCard(mi);if(mi<list.length-1)step(1);return}
+  if(t.id==='mReview'){mark(list[mi].id,'review');openCard(mi);if(mi<list.length-1)step(1);return}
+  if(t.id==='themeBtn'){const d=document.documentElement,n=d.dataset.theme==='light'?'dark':'light';d.dataset.theme=n;store.set('lf-theme',n);document.querySelector('meta[name=theme-color]').content=n==='light'?'#f4f6fb':'#0f1b2d'}
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if($('#modal').hidden)return;if(e.key==='Escape')closeModal();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+$('#chSearch').addEventListener('input',e=>renderSidebar(e.target.value));
+document.querySelector('.brand').addEventListener('click',()=>location.hash='#/');
+function route(){const m=location.hash.match(/#\/ch\/(\d+)/);if(m)openChapter(+m[1]);else{home();openMenu(false)}}
+window.addEventListener('hashchange',route);
+document.documentElement.dataset.theme=store.get('lf-theme','dark');
+(async()=>{
+  try{INDEX=await j('data/index.json')}catch(e){$('#view').innerHTML='<div class="empty">Veri yüklenemedi.</div>';return}
+  renderSidebar();route();
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+})();
