@@ -74,12 +74,15 @@ function openCard(i){
   $('#mTitle').textContent='Bölüm '+CUR.no+' · '+titleCase(s.title);
   $('#mSub').textContent='Kitap s. '+s.pages[0]+(s.pages[1]!==s.pages[0]?'–'+s.pages[1]:'')+' · Kart '+(i+1)+'/'+list.length;
   $('#mTopic').textContent=card.topic;$('#mQ').textContent=card.q;$('#mA').textContent=card.a;
-  $('#mBody').innerHTML=s.paras.map(p=>'<p>'+markup(p,card.hl)+'</p>').join('');
+  const hit=s.paras.map((p,k)=>card.hl.some(h=>p.includes(h))?k:-1).filter(k=>k>=0);
+  const full=!!window.__full;
+  const idx=full||!hit.length?s.paras.map((_,k)=>k):hit;
+  $('#mBody').innerHTML=idx.map(k=>'<p>'+markup(s.paras[k],card.hl)+'</p>').join('')+(hit.length&&s.paras.length>hit.length?'<button class="btn" id="mToggle" style="margin-top:6px">'+(full?'Sadece ilgili paragrafı göster':'Tüm alt başlığı göster ('+s.paras.length+' paragraf)')+'</button>':'');
   $('#modal').hidden=false;document.body.style.overflow='hidden';
   requestAnimationFrame(()=>{const m=$('#mBody mark');const b=$('#mBody');b.scrollTop=0;if(m)b.scrollTop=Math.max(0,m.offsetTop-b.offsetTop-60)});
   $('#mKnown').style.opacity=progress[card.id]==='known'?.6:1;$('#mReview').style.opacity=progress[card.id]==='review'?.6:1;
 }
-function closeModal(){$('#modal').hidden=true;document.body.style.overflow='';renderChapter();renderSidebar($('#chSearch').value)}
+function closeModal(){window.__full=false;$('#modal').hidden=true;document.body.style.overflow='';renderChapter();renderSidebar($('#chSearch').value)}
 function step(d){const n=mi+d;if(n>=0&&n<list.length)openCard(n)}
 
 document.addEventListener('click',e=>{
@@ -97,6 +100,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.peek!==undefined){t.closest('.card').classList.toggle('open');return}
   if(t.dataset.ok!==undefined){mark(list[+t.dataset.ok].id,'known');renderChapter();return renderSidebar($('#chSearch').value)}
   if(t.dataset.rv!==undefined){mark(list[+t.dataset.rv].id,'review');return renderChapter()}
+  if(t.id==='mToggle'){window.__full=!window.__full;return openCard(mi)}
   if(t.id==='mClose')return closeModal();
   if(t.id==='mPrev')return step(-1);if(t.id==='mNext')return step(1);
   if(t.id==='mKnown'){mark(list[mi].id,'known');openCard(mi);if(mi<list.length-1)step(1);return}

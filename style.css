@@ -79,3 +79,8 @@ mark{background:var(--acc);color:var(--accx);border-radius:4px;padding:1px 3px;b
  .modal{padding:0;place-items:end center}.sheet{max-height:94dvh;border-radius:20px 20px 0 0}
  .btn{padding:9px 10px;font-size:13px}
 }
+
+.reader{font-size:16.5px;line-height:1.65;flex:0 1 auto}
+.sheet{max-height:92dvh}
+@media (max-width:860px){.reader{font-size:15.5px}}
+.reader .btn{font-family:system-ui,-apple-system,sans-serif;font-size:13px}@media (max-width:860px){.reader{font-size:15px;line-height:1.55;padding:12px 14px}}
