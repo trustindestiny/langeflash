@@ -116,3 +116,13 @@ body{font-size:14px}
 @media (max-width:860px){.sheet{border-radius:16px 16px 0 0}.grid{grid-template-columns:1fr}.hero{padding:12px 14px}.view{padding:10px 10px 50px}}
 
 .chip b.unk{background:#fee2e2;color:#b91c1c;margin-left:4px}
+
+.hd{display:block;margin:12px 0 6px;padding:3px 10px;background:#7fe6dc;color:#064e49;border-radius:6px;font-size:.95em;font-weight:700;line-height:1.35}
+.hd:first-child{margin-top:0}
+.reader .tbw{margin:8px 0;max-width:100%}
+.reader .tbw figcaption{font-weight:700;font-size:.9em;margin-bottom:4px;color:var(--ink,#0f172a)}
+.reader .tbs{overflow:hidden;max-width:100%}
+.reader .tbs table{width:100%;border-collapse:collapse;font-size:.86em;table-layout:auto}
+.reader .tbs td,.reader .tbs th{border:1px solid var(--line,#e2e8f0);padding:3px 6px;vertical-align:top;line-height:1.35;word-break:break-word}
+.reader .tbs th{background:#f1f5f9}
+.reader .tbw small{display:block;margin-top:3px;color:var(--mut,#64748b);font-size:.78em}

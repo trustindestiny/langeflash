@@ -70,15 +70,33 @@ function markup(text,hls){
   let out='',p=0;for(const [a,b] of merged){out+=esc(text.slice(p,a))+'<mark>'+esc(text.slice(a,b))+'</mark>';p=b}
   return out+esc(text.slice(p));
 }
+function tbText(b){return [b.cap||'',(new DOMParser().parseFromString(b.html,'text/html').body.textContent||'').replace(/\s+/g,' '),b.note||''].join(' \n ')}
+function markTables(hls){
+  document.querySelectorAll('#mBody .tbs td,#mBody .tbs th,#mBody figcaption,#mBody figure small').forEach(el=>{
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+    nodes.forEach(n=>{const t=n.nodeValue;let hit=null;for(const h of hls){const i=t.indexOf(h);if(i>=0){hit=[i,i+h.length];break}}
+      if(hit){const sp=document.createElement('span');sp.innerHTML=esc(t.slice(0,hit[0]))+'<mark>'+esc(t.slice(hit[0],hit[1]))+'</mark>'+esc(t.slice(hit[1]));n.replaceWith(sp)}});
+  });
+}
 function openCard(i){
   mi=i;const card=list[i],s=CUR.sections[card.sec];
   $('#mTitle').textContent='Bölüm '+CUR.no+' · '+titleCase(s.title);
-  $('#mSub').textContent='Kitap s. '+s.pages[0]+(s.pages[1]!==s.pages[0]?'–'+s.pages[1]:'')+' · Kart '+(i+1)+'/'+list.length;
+  $('#mSub').textContent='Kart '+(i+1)+'/'+list.length;
   $('#mTopic').textContent=card.topic;$('#mQ').textContent=card.q;$('#mA').textContent=card.a;
-  const hit=s.paras.map((p,k)=>card.hl.some(h=>p.includes(h))?k:-1).filter(k=>k>=0);
-  const full=!!window.__full;
-  const idx=full||!hit.length?s.paras.map((_,k)=>k):hit;
-  $('#mBody').innerHTML=idx.map(k=>'<p>'+markup(s.paras[k],card.hl)+'</p>').join('')+(hit.length&&s.paras.length>hit.length?'<button class="btn" id="mToggle" style="margin-top:6px">'+(full?'Sadece ilgili paragrafı göster':'Tüm alt başlığı göster ('+s.paras.length+' paragraf)')+'</button>':'');
+  const B=s.blocks,has=(t)=>card.hl.some(h=>t.includes(h));
+  const isHit=b=>b.t==='p'?has(b.x):b.t==='tb'?has(tbText(b)):false;
+  const hit=B.map((b,k)=>isHit(b)?k:-1).filter(k=>k>=0);
+  const full=!!window.__full||!hit.length;
+  const show=new Set();
+  if(full)B.forEach((_,k)=>show.add(k));
+  else hit.forEach(k=>{show.add(k);for(let j=k-1;j>=0;j--){if(B[j].t==='h'){show.add(j);break}}});
+  let html='';B.forEach((b,k)=>{if(!show.has(k))return;
+    if(b.t==='h')html+='<h4 class="hd">'+esc(b.x)+'</h4>';
+    else if(b.t==='p')html+='<p>'+markup(b.x,card.hl)+'</p>';
+    else html+='<figure class="tbw">'+(b.cap?'<figcaption>'+esc(b.cap)+'</figcaption>':'')+'<div class="tbs">'+b.html+'</div>'+(b.note?'<small>'+esc(b.note)+'</small>':'')+'</figure>'});
+  const np=B.filter(b=>b.t!=='h').length;
+  $('#mBody').innerHTML=html+(hit.length&&np>hit.length?'<button class="btn" id="mToggle" style="margin-top:6px">'+(window.__full?'Sadece ilgili kısmı göster':'Tüm alt başlığı göster ('+np+' blok)')+'</button>':'');
+  markTables(card.hl);
   $('#modal').hidden=false;document.body.style.overflow='hidden';
   requestAnimationFrame(()=>{const b=$('#mBody');let fs=16;b.style.fontSize=fs+'px';b.style.lineHeight='1.6';
     while(b.scrollHeight>b.clientHeight+1&&fs>10.5){fs-=.5;b.style.fontSize=fs+'px';b.style.lineHeight=fs<13?'1.45':'1.55'}
