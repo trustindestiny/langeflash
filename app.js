@@ -42,18 +42,19 @@ async function openChapter(n,keep){
   renderChapter();if(!keep)$('#view').scrollTop=0;
 }
 function counts(){const m={};CUR.cards.forEach(c=>m[c.sec]=(m[c.sec]||0)+1);return m}
+function unk(){const m={};CUR.cards.forEach(c=>{if(progress[c.id]==='review')m[c.sec]=(m[c.sec]||0)+1});return m}
 function renderChapter(){
-  const c=CUR,cm=counts();
+  const c=CUR,cm=counts(),um=unk();
   const known=c.cards.filter(x=>progress[x.id]==='known').length,rev=c.cards.filter(x=>progress[x.id]==='review').length;
-  let h=`<div class="hero"><div class="ks">${esc(c.kisim)} · ${esc(c.kisimTitle)}</div><h1>Bölüm ${c.no}. ${esc(c.title)}</h1><div class="meta">Kitap s. ${c.pages[0]}–${c.pages[1]} · ${c.cards.length} kart</div><div class="prog"><i style="width:${known/c.cards.length*100}%"></i></div><div class="stats"><span>✓ ${known} bildim</span><span>↻ ${rev} tekrar</span><span>${c.cards.length-known-rev} yeni</span></div></div>`;
+  let h=`<div class="hero"><div class="ks">${esc(c.kisim)} · ${esc(c.kisimTitle)}</div><h1>Bölüm ${c.no}. ${esc(c.title)}</h1><div class="meta">Kitap s. ${c.pages[0]}–${c.pages[1]} · ${c.cards.length} kart</div><div class="prog"><i style="width:${known/c.cards.length*100}%"></i></div><div class="stats"><span>✓ ${known} bildim</span><span>✗ ${rev} bilmiyorum</span><span>${c.cards.length-known-rev} yeni</span></div></div>`;
   h+=`<div class="panel"><h2>Alt başlıklar</h2><div class="topics"><button class="chip${flt.sec==null?' on':''}" data-sec="all">Tümü <b>${c.cards.length}</b></button>`;
-  c.sections.forEach(s=>{if(cm[s.id])h+=`<button class="chip${flt.sec===s.id?' on':''}" data-sec="${s.id}">${esc(titleCase(s.title))} <b>${cm[s.id]}</b></button>`});
+  c.sections.forEach(s=>{if(cm[s.id])h+=`<button class="chip${flt.sec===s.id?' on':''}" data-sec="${s.id}">${esc(titleCase(s.title))} <b>${cm[s.id]}</b>${um[s.id]?`<b class="unk">✗${um[s.id]}</b>`:''}</button>`});
   h+='</div></div>';
-  h+=`<div class="tools"><button class="btn${flt.show?' on':''}" id="tShow">Cevapları göster</button><button class="btn${flt.shuffle?' on':''}" id="tShuf">⇄ Karıştır</button><button class="btn${flt.status==='review'?' on':''}" id="tRev">↻ Sadece tekrar</button><button class="btn${flt.status==='new'?' on':''}" id="tNew">Sadece yeni</button><button class="btn" id="tReset">Sıfırla</button></div>`;
+  h+=`<div class="tools"><button class="btn${flt.show?' on':''}" id="tShow">Cevapları göster</button><button class="btn${flt.shuffle?' on':''}" id="tShuf">⇄ Karıştır</button><button class="btn${flt.status==='review'?' on':''}" id="tRev">✗ Sadece bilmediklerim</button><button class="btn${flt.status==='new'?' on':''}" id="tNew">Sadece yeni</button><button class="btn" id="tReset">Sıfırla</button></div>`;
   list=c.cards.filter(x=>(flt.sec==null||x.sec===flt.sec)&&(flt.status==='all'||(flt.status==='review'&&progress[x.id]==='review')||(flt.status==='new'&&!progress[x.id])));
   if(flt.shuffle)list=shuffle(list.slice());
   h+=`<div class="grid${flt.show?' show':''}" id="grid">`;
-  list.forEach((x,i)=>{const st=progress[x.id]||'';h+=`<div class="card ${st}" data-i="${i}"><div class="top"><span class="tag">${esc(x.topic)}</span><span>${esc(titleCase(c.sections[x.sec].title))}</span></div><button class="qq" data-open="${i}">${esc(x.q)}</button><div class="ans">${esc(x.a)}</div><div class="row"><button class="mini" data-peek="${i}">Cevap</button><button class="mini" data-ok="${i}">✓ Bildim</button><button class="mini" data-rv="${i}">↻ Tekrar</button></div></div>`});
+  list.forEach((x,i)=>{const st=progress[x.id]||'';h+=`<div class="card ${st}" data-i="${i}"><div class="top"><span class="tag">${esc(x.topic)}</span><span>${esc(titleCase(c.sections[x.sec].title))}</span></div><button class="qq" data-open="${i}">${esc(x.q)}</button><div class="ans">${esc(x.a)}</div><div class="row"><button class="mini" data-peek="${i}">Cevap</button><button class="mini" data-ok="${i}">✓ Bildim</button><button class="mini" data-rv="${i}">✗ Bilmiyorum</button></div></div>`});
   h+='</div>';if(!list.length)h+='<div class="empty">Bu filtrede kart yok.</div>';
   const top=$('#view').scrollTop;$('#view').innerHTML=h;$('#view').scrollTop=top;
 }
@@ -97,7 +98,7 @@ document.addEventListener('click',e=>{
   if(t.id==='tShuf'){flt.shuffle=!flt.shuffle;return renderChapter()}
   if(t.id==='tRev'){flt.status=flt.status==='review'?'all':'review';return renderChapter()}
   if(t.id==='tNew'){flt.status=flt.status==='new'?'all':'new';return renderChapter()}
-  if(t.id==='tReset'){if(confirm('Bu bölümdeki ilerleme sıfırlansın mı?')){CUR.cards.forEach(c=>delete progress[c.id]);store.set('lf-progress',progress);renderChapter();renderSidebar($('#chSearch').value)}return}
+  if(t.id==='tReset'){if(confirm('Bu bölümdeki işaretler sıfırlansın mı?')){CUR.cards.forEach(c=>delete progress[c.id]);store.set('lf-progress',progress);renderChapter();renderSidebar($('#chSearch').value)}return}
   if(t.dataset.open!==undefined)return openCard(+t.dataset.open);
   if(t.dataset.peek!==undefined){t.closest('.card').classList.toggle('open');return}
   if(t.dataset.ok!==undefined){mark(list[+t.dataset.ok].id,'known');renderChapter();return renderSidebar($('#chSearch').value)}
