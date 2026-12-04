@@ -68,7 +68,7 @@ function markup(text,hls){
   ranges.sort((a,b)=>a[0]-b[0]);const merged=[];
   for(const r of ranges){const l=merged[merged.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else merged.push(r.slice())}
   let out='',p=0;for(const [a,b] of merged){out+=esc(text.slice(p,a))+'<mark>'+esc(text.slice(a,b))+'</mark>';p=b}
-  return out+esc(text.slice(p));
+  return (out+esc(text.slice(p))).replace(/\n/g,'<br>');
 }
 function tbText(b){return [b.cap||'',(new DOMParser().parseFromString(b.html,'text/html').body.textContent||'').replace(/\s+/g,' '),b.note||''].join(' \n ')}
 function markTables(hls){
@@ -76,6 +76,15 @@ function markTables(hls){
     const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
     nodes.forEach(n=>{const t=n.nodeValue;let hit=null;for(const h of hls){const i=t.indexOf(h);if(i>=0){hit=[i,i+h.length];break}}
       if(hit){const sp=document.createElement('span');sp.innerHTML=esc(t.slice(0,hit[0]))+'<mark>'+esc(t.slice(hit[0],hit[1]))+'</mark>'+esc(t.slice(hit[1]));n.replaceWith(sp)}});
+  });
+}
+function markSpan(hls){
+  document.querySelectorAll('#mBody .tbs table').forEach(tb=>{
+    const cells=[...tb.querySelectorAll('td,th')];if(!cells.length||tb.querySelector('mark'))return;
+    const tx=cells.map(c=>c.textContent.replace(/\s+/g,' ').trim());let pos=[],j='';
+    tx.forEach(t=>{pos.push([j.length,j.length+t.length]);j+=t+' '});
+    for(const h of hls){const i=j.indexOf(h);if(i<0)continue;const e=i+h.length;
+      cells.forEach((c,k)=>{if(tx[k]&&pos[k][0]<e&&pos[k][1]>i)c.innerHTML='<mark>'+c.innerHTML+'</mark>'})}
   });
 }
 function openCard(i){
@@ -96,7 +105,7 @@ function openCard(i){
     else html+='<figure class="tbw">'+(b.cap?'<figcaption>'+esc(b.cap)+'</figcaption>':'')+'<div class="tbs">'+b.html+'</div>'+(b.note?'<small>'+esc(b.note)+'</small>':'')+'</figure>'});
   const np=B.filter(b=>b.t!=='h').length;
   $('#mBody').innerHTML=html+(hit.length&&np>hit.length?'<button class="btn" id="mToggle" style="margin-top:6px">'+(window.__full?'Sadece ilgili kısmı göster':'Tüm alt başlığı göster ('+np+' blok)')+'</button>':'');
-  markTables(card.hl);
+  markTables(card.hl);markSpan(card.hl);
   $('#modal').hidden=false;document.body.style.overflow='hidden';
   requestAnimationFrame(()=>{const b=$('#mBody');let fs=16;b.style.fontSize=fs+'px';b.style.lineHeight='1.6';
     while(b.scrollHeight>b.clientHeight+1&&fs>10.5){fs-=.5;b.style.fontSize=fs+'px';b.style.lineHeight=fs<13?'1.45':'1.55'}
