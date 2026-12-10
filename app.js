@@ -147,5 +147,38 @@ document.documentElement.dataset.theme='light';
   try{INDEX=await j('data/index.json')}catch(e){$('#view').innerHTML='<div class="empty">Veri yüklenemedi.</div>';return}
   renderSidebar();route();
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// --- Uygulama olarak yükleme + çevrimdışı indirme ---
+(()=>{
+  const st=$('#offStat'),bo=$('#btnOffline'),bi=$('#btnInstall');
+  let dp=null;
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const total=()=>INDEX.chapters.filter(c=>c.cards).map(c=>c.no);
+  function msg(t){st.innerHTML=t}
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;bi.hidden=false});
+  window.addEventListener('appinstalled',()=>{bi.hidden=true;msg('Uygulama yüklendi.')});
+  if(isIOS&&!standalone){bi.hidden=false}
+  bi.addEventListener('click',async()=>{
+    if(dp){dp.prompt();await dp.userChoice;dp=null;bi.hidden=true}
+    else if(isIOS)alert('iPhone/iPad: Safari’de Paylaş (⬆) düğmesine dokun → “Ana Ekrana Ekle”.');
+  });
+  async function offline(){
+    const ns=total();let ok=0,fail=0;bo.disabled=true;
+    for(const n of ns){
+      try{const r=await fetch('data/ch'+n+'.json');if(!r.ok)throw 0;await r.arrayBuffer();ok++}catch(e){fail++}
+      msg('İndiriliyor… '+(ok+fail)+'/'+ns.length+'<div class="bar"><i style="width:'+Math.round((ok+fail)/ns.length*100)+'%"></i></div>');
+    }
+    bo.disabled=false;
+    if(fail){msg('Tamamlanamadı: '+fail+' bölüm inmedi. İnternet açıkken tekrar dene.')}
+    else{store.set('lf-offline',Date.now());msg('✓ '+ok+' bölümün tamamı cihazda. İnternetsiz çalışır.')}
+  }
+  bo.addEventListener('click',offline);
+  const had=store.get('lf-offline',0);
+  if(had)msg('✓ Çevrimdışı kullanıma hazır.');
+  else if(standalone||dp===null&&navigator.onLine)msg('Bir kez indir, sonra internetsiz kullan.');
+  if(standalone)bi.hidden=true;
+  // yüklü uygulamada ilk açılışta sessizce hepsini indir
+  if(standalone&&!had&&navigator.onLine)setTimeout(offline,3000);
+})();
 })();
 })();
