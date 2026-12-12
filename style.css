@@ -149,3 +149,8 @@ body{font-size:14px}
 .gs-hit mark{background:#ffe27a;color:inherit;border-radius:2px}
 
 img.logo{background:none;padding:0;object-fit:contain}
+
+.gsback{padding:6px 12px;font-size:13px;background:#e8f0fe;color:#1a56c8;border-color:#c9dafc;white-space:nowrap}
+.sheet-head .gsback{margin-left:auto;margin-right:8px}
+#gsBack+.gsbtn{margin-left:8px}#gsBack:not([hidden]){margin-left:auto}
+.brand small#brandStat{font-weight:600}

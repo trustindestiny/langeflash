@@ -23,7 +23,7 @@ function renderSidebar(q=''){
 function openMenu(o){document.body.classList.toggle('menu',o)}
 
 function home(){
-  CUR=null;$('#crumb').textContent='Lange Flash';renderSidebar($('#chSearch').value);
+  CUR=null;$('#crumb').textContent='Anestezi Flash Kart';renderSidebar($('#chSearch').value);
   const ready=INDEX.chapters.filter(c=>c.cards),total=ready.reduce((a,c)=>a+c.cards,0);
   const known=Object.values(progress).filter(v=>v==='known').length;
   let h=`<div class="hero home"><div class="ks">Morgan & Mikhail · 7. baskı</div><h1>Klinik Anesteziyoloji Flashcard</h1><div class="meta">59 bölüm · ${ready.length} bölüm hazır · ${total} kart · ${known} bildim</div></div><div class="panel"><h2>Bölümler</h2><div class="tiles">`;
@@ -146,6 +146,7 @@ window.addEventListener('hashchange',route);
 document.documentElement.dataset.theme='light';
 (async()=>{
   try{INDEX=await j('data/index.json')}catch(e){$('#view').innerHTML='<div class="empty">Veri yüklenemedi.</div>';return}
+  {const ch=INDEX.chapters,tp=ch.reduce((s,c)=>s+(c.topics||0),0),cd=ch.reduce((s,c)=>s+c.cards,0);$('#brandStat').textContent=ch.length+' bölüm · '+tp.toLocaleString('tr')+' konu · '+cd.toLocaleString('tr')+' kart'}
   renderSidebar();route();
   if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
     let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()});}
@@ -198,10 +199,14 @@ document.documentElement.dataset.theme='light';
     res.innerHTML=out.length?out.slice(0,150).map(([e,],i)=>`<button class="gs-hit" data-gi="${i}"><div class="w"><b>${lbl[e.k]}</b><span>Bölüm ${e.n}${e.h?' · '+esc(titleCase(e.h)):''}</span></div><div class="s">${snip(e.t,e.z,ws,e.k==='t'?260:200)}</div>${e.sub?`<div class="s2">${e.k==='q'?'Cevap: ':'Soru: '}${esc(e.sub.length>110?e.sub.slice(0,110)+'…':e.sub)}</div>`:''}</button>`).join(''):'<div class="empty">Sonuç yok.</div>';
     res._hits=out.map(o=>o[0]);res._ws=ws;
   }
-  function openG(){gs.hidden=false;document.body.style.overflow='hidden';inp.focus();inp.select();run();}
+  let fromS=false,resTop=0;
+  function setBack(v){fromS=v;$('#gsBack').hidden=!v;$('#mBackS').hidden=!v}
+  function openG(keep){gs.hidden=false;document.body.style.overflow='hidden';
+    if(keep===true&&res._hits){requestAnimationFrame(()=>res.scrollTop=resTop)}else{inp.focus();inp.select();run()}}
+  window.__backToSearch=()=>{if(!$('#modal').hidden){window.__full=false;$('#modal').hidden=true;renderChapter()}openG(true)};
   function closeG(){gs.hidden=true;if($('#modal').hidden)document.body.style.overflow=''}
   async function go(e){
-    const n=e.n;closeG();
+    const n=e.n;resTop=res.scrollTop;closeG();setBack(true);
     flt={sec:null,status:'all',shuffle:false,show:flt.show};
     CUR=await chap(n);history.replaceState(null,'','#/ch/'+n);
     $('#crumb').textContent='Bölüm '+n+' · '+CUR.title;renderSidebar($('#chSearch').value);
@@ -215,15 +220,17 @@ document.documentElement.dataset.theme='light';
       renderChapter();const i=list.findIndex(x=>x.id===e.id);openCard(Math.max(0,i));
     }
   }
-  $('#gsBtn').addEventListener('click',openG);
+  $('#gsBtn').addEventListener('click',()=>{setBack(false);openG()});
+  $('#gsBack').addEventListener('click',window.__backToSearch);$('#mBackS').addEventListener('click',window.__backToSearch);
+  window.addEventListener('hashchange',()=>{if(!/#\/ch\//.test(location.hash))setBack(false)});
   $('#gsClose').addEventListener('click',closeG);
   gs.addEventListener('click',e=>{if(e.target===gs)closeG();const b=e.target.closest('.gs-hit');if(b)go(res._hits[+b.dataset.gi])});
   inp.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(run,180)});
   gs.querySelectorAll('[data-k]').forEach(c=>c.addEventListener('change',run));
   document.addEventListener('keydown',e=>{
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openG()}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setBack(false);openG()}
     else if(e.key==='Escape'&&!gs.hidden)closeG();
-    else if(e.key==='/'&&gs.hidden&&$('#modal').hidden&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();openG()}
+    else if(e.key==='/'&&gs.hidden&&$('#modal').hidden&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();setBack(false);openG()}
   });
 })();
 // --- Uygulama olarak yükleme + çevrimdışı indirme ---

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lange Flash — Klinik Anesteziyoloji</title>
+<title>Anestezi Flash Kart</title>
 <meta name="description" content="Morgan & Mikhail Klinik Anesteziyoloji (7. baskı) bölüm bölüm flashcard çalışma uygulaması">
 <meta name="theme-color" content="#0b2a4a">
 <link rel="manifest" href="manifest.json">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Lange Flash">
+<meta name="apple-mobile-web-app-title" content="Anestezi Flash">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
   <aside id="sidebar" class="sidebar" aria-label="Bölümler">
     <div class="brand">
       <img class="logo" src="icons/icon.svg" alt="">
-      <div><b>Lange Flash</b><small>Klinik Anesteziyoloji · 7. baskı</small></div>
+      <div><b>Anestezi Flash Kart</b><small id="brandStat">59 bölüm</small></div>
     </div>
     <div class="search"><input id="chSearch" type="search" placeholder="Bölüm ara…" autocomplete="off"></div>
     <nav id="chList" class="chlist"></nav>
@@ -34,7 +34,8 @@
   <main class="main">
     <header class="topbar">
       <button id="menuBtn" class="icon-btn" aria-label="Bölümler"><span></span><span></span><span></span></button>
-      <div id="crumb" class="crumb">Lange Flash</div>
+      <div id="crumb" class="crumb">Anestezi Flash Kart</div>
+      <button id="gsBack" class="btn gsback" hidden>↩ Aramaya dön</button>
       <button id="gsBtn" class="btn gsbtn" aria-label="Tüm kitapta ara">🔍 Ara</button>
     </header>
     <section id="view" class="view"></section>
@@ -59,6 +60,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <header class="sheet-head">
       <div class="sheet-meta"><div id="mTitle" class="sheet-title"></div><div id="mSub" class="sheet-sub"></div></div>
+      <button id="mBackS" class="btn gsback" hidden>↩ Aramaya dön</button>
       <button id="mClose" class="icon-btn txt" aria-label="Kapat">✕</button>
     </header>
     <div class="qbox"><div class="qlabel" id="mTopic"></div><div id="mQ" class="q"></div><div class="aline"><span class="alabel">Cevap</span> <mark id="mA"></mark></div></div>
