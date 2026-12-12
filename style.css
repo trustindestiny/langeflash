@@ -147,3 +147,5 @@ body{font-size:14px}
 .gs-hit .w b{background:#e8f0fe;color:#1a56c8;border-radius:5px;padding:0 6px;font-weight:600}
 .gs-hit .s{font-size:14px;line-height:1.45}.gs-hit .s2{font-size:13px;color:var(--mut);margin-top:2px;line-height:1.4}
 .gs-hit mark{background:#ffe27a;color:inherit;border-radius:2px}
+
+img.logo{background:none;padding:0;object-fit:contain}
