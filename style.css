@@ -154,3 +154,5 @@ img.logo{background:none;padding:0;object-fit:contain}
 .sheet-head .gsback{margin-left:auto;margin-right:8px}
 #gsBack+.gsbtn{margin-left:8px}#gsBack:not([hidden]){margin-left:auto}
 .brand small#brandStat{font-weight:600}
+.brand>div{min-width:0}
+.brand small#brandStat{white-space:nowrap;font-size:11px;letter-spacing:-.1px}
