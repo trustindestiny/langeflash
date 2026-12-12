@@ -34,9 +34,25 @@
     <header class="topbar">
       <button id="menuBtn" class="icon-btn" aria-label="Bölümler"><span></span><span></span><span></span></button>
       <div id="crumb" class="crumb">Lange Flash</div>
+      <button id="gsBtn" class="btn gsbtn" aria-label="Tüm kitapta ara">🔍 Ara</button>
     </header>
     <section id="view" class="view"></section>
   </main>
+</div>
+<div id="gs" class="modal gs" hidden>
+  <div class="sheet gsheet" role="dialog" aria-modal="true" aria-label="Tüm kitapta ara">
+    <header class="gs-head">
+      <input id="gsIn" type="search" placeholder="Tüm kitapta ara: soru, cevap, kitap metni…" autocomplete="off">
+      <button id="gsClose" class="icon-btn txt" aria-label="Kapat">✕</button>
+    </header>
+    <div class="gs-scope">
+      <label><input type="checkbox" data-k="q" checked> Sorular</label>
+      <label><input type="checkbox" data-k="a" checked> Cevaplar</label>
+      <label><input type="checkbox" data-k="t" checked> Kitap metni</label>
+      <span id="gsInfo" class="gs-info"></span>
+    </div>
+    <div id="gsRes" class="gs-res"></div>
+  </div>
 </div>
 <div id="modal" class="modal" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">

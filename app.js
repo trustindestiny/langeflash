@@ -110,6 +110,7 @@ function openCard(i){
   requestAnimationFrame(()=>{const b=$('#mBody');let fs=16;b.style.fontSize=fs+'px';b.style.lineHeight='1.6';
     while(b.scrollHeight>b.clientHeight+1&&fs>10.5){fs-=.5;b.style.fontSize=fs+'px';b.style.lineHeight=fs<13?'1.45':'1.55'}
     b.scrollTop=0;if(b.scrollHeight>b.clientHeight+1){const m=$('#mBody mark');if(m)b.scrollTop=Math.max(0,m.offsetTop-b.offsetTop-40)}});
+  document.querySelector('.aline').style.display=card.a?'':'none';document.querySelector('.sheet-foot .mid').style.visibility=card.id==='_'?'hidden':'';
   $('#mKnown').style.opacity=progress[card.id]==='known'?.6:1;$('#mReview').style.opacity=progress[card.id]==='review'?.6:1;
 }
 function closeModal(){window.__full=false;$('#modal').hidden=true;document.body.style.overflow='';renderChapter();renderSidebar($('#chSearch').value)}
@@ -148,6 +149,82 @@ document.documentElement.dataset.theme='light';
   renderSidebar();route();
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+
+// --- Tüm kitapta arama ---
+(()=>{
+  const MAP={'ı':'i','İ':'i','I':'i','ş':'s','Ş':'s','ğ':'g','Ğ':'g','ü':'u','Ü':'u','ö':'o','Ö':'o','ç':'c','Ç':'c'};
+  const nz=s=>{let o='';for(const ch of s){o+=MAP[ch]||ch.toLowerCase()}return o};
+  let DB=null,loading=null,timer=0;
+  const gs=$('#gs'),inp=$('#gsIn'),res=$('#gsRes'),info=$('#gsInfo');
+  async function build(){
+    if(DB)return DB;if(loading)return loading;
+    loading=(async()=>{
+      const ns=INDEX.chapters.filter(c=>c.cards).map(c=>c.no),db=[];let k=0;
+      for(const n of ns){
+        info.textContent='Kitap hazırlanıyor… '+(++k)+'/'+ns.length;
+        let d;try{d=await chap(n)}catch(e){continue}
+        d.cards.forEach(x=>{db.push({n,k:'q',id:x.id,t:x.q,z:nz(x.q),sub:x.a});db.push({n,k:'a',id:x.id,t:x.a,z:nz(x.a),sub:x.q})});
+        d.sections.forEach(s=>s.blocks.forEach(b=>{
+          if(b.t==='p'){db.push({n,k:'t',sec:s.id,t:b.x,z:nz(b.x),h:s.title})}
+          else if(b.t==='tb'){const t=tbText(b).replace(/\s+/g,' ');db.push({n,k:'t',sec:s.id,t,z:nz(t),h:s.title})}
+        }));
+      }
+      DB=db;return db;
+    })();
+    return loading;
+  }
+  function words(q){return nz(q).split(/\s+/).filter(w=>w.length>0)}
+  function snip(t,z,ws,len){
+    let i=-1;for(const w of ws){const p=z.indexOf(w);if(p>=0&&(i<0||p<i))i=p}
+    if(i<0)i=0;let a=Math.max(0,i-Math.floor(len/3)),b=Math.min(t.length,a+len);a=Math.max(0,b-len);
+    let seg=t.slice(a,b),zs=z.slice(a,b),m=[];
+    for(const w of ws){let p=0;while((p=zs.indexOf(w,p))>=0){m.push([p,p+w.length]);p+=w.length}}
+    m.sort((x,y)=>x[0]-y[0]);let o='',c=0;
+    for(const [s,e] of m){if(s<c)continue;o+=esc(seg.slice(c,s))+'<mark>'+esc(seg.slice(s,e))+'</mark>';c=e}
+    return (a>0?'…':'')+o+esc(seg.slice(c))+(b<t.length?'…':'');
+  }
+  async function run(){
+    const q=inp.value,ws=words(q);
+    if(!ws.length){res.innerHTML='<div class="empty">Aramak istediğin kelimeyi yaz. Soruları, cevapları ve kitap metnini birlikte tarar.</div>';info.textContent='';return}
+    const db=await build();if(inp.value!==q)return;
+    const on={};gs.querySelectorAll('[data-k]').forEach(c=>on[c.dataset.k]=c.checked);
+    const out=[];
+    for(const e of db){if(!on[e.k])continue;let ok=true,sc=0;for(const w of ws){const p=e.z.indexOf(w);if(p<0){ok=false;break}sc+=p}if(ok)out.push([e,sc])}
+    const pr={q:0,a:1,t:2};
+    out.sort((x,y)=>pr[x[0].k]-pr[y[0].k]||x[1]-y[1]||x[0].z.length-y[0].z.length);
+    info.textContent=out.length+' sonuç'+(out.length>150?' (ilk 150)':'');
+    const lbl={q:'Soru',a:'Cevap',t:'Kitap metni'};
+    res.innerHTML=out.length?out.slice(0,150).map(([e,],i)=>`<button class="gs-hit" data-gi="${i}"><div class="w"><b>${lbl[e.k]}</b><span>Bölüm ${e.n}${e.h?' · '+esc(titleCase(e.h)):''}</span></div><div class="s">${snip(e.t,e.z,ws,e.k==='t'?260:200)}</div>${e.sub?`<div class="s2">${e.k==='q'?'Cevap: ':'Soru: '}${esc(e.sub.length>110?e.sub.slice(0,110)+'…':e.sub)}</div>`:''}</button>`).join(''):'<div class="empty">Sonuç yok.</div>';
+    res._hits=out.map(o=>o[0]);res._ws=ws;
+  }
+  function openG(){gs.hidden=false;document.body.style.overflow='hidden';inp.focus();inp.select();run();}
+  function closeG(){gs.hidden=true;if($('#modal').hidden)document.body.style.overflow=''}
+  async function go(e){
+    const n=e.n;closeG();
+    flt={sec:null,status:'all',shuffle:false,show:flt.show};
+    CUR=await chap(n);history.replaceState(null,'','#/ch/'+n);
+    $('#crumb').textContent='Bölüm '+n+' · '+CUR.title;renderSidebar($('#chSearch').value);
+    if(e.k==='t'){
+      const s=CUR.sections.find(x=>x.id===e.sec);
+      const hl=[];for(const w of res._ws){const p=e.z.indexOf(w);if(p>=0)hl.push(e.t.substr(p,w.length))}
+      list=[{id:'_',sec:e.sec,topic:'Kitap metni',q:s?titleCase(s.title):'',a:'',hl}];
+      flt.sec=e.sec;renderChapter();list=[{id:'_',sec:e.sec,topic:'Kitap metni',q:s?titleCase(s.title):'',a:'',hl}];
+      window.__full=false;openCard(0);$('#mSub').textContent='Kitap metni';
+    }else{
+      renderChapter();const i=list.findIndex(x=>x.id===e.id);openCard(Math.max(0,i));
+    }
+  }
+  $('#gsBtn').addEventListener('click',openG);
+  $('#gsClose').addEventListener('click',closeG);
+  gs.addEventListener('click',e=>{if(e.target===gs)closeG();const b=e.target.closest('.gs-hit');if(b)go(res._hits[+b.dataset.gi])});
+  inp.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(run,180)});
+  gs.querySelectorAll('[data-k]').forEach(c=>c.addEventListener('change',run));
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openG()}
+    else if(e.key==='Escape'&&!gs.hidden)closeG();
+    else if(e.key==='/'&&gs.hidden&&$('#modal').hidden&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();openG()}
+  });
+})();
 // --- Uygulama olarak yükleme + çevrimdışı indirme ---
 (()=>{
   const st=$('#offStat'),bo=$('#btnOffline'),bi=$('#btnInstall');
