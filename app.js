@@ -147,7 +147,8 @@ document.documentElement.dataset.theme='light';
 (async()=>{
   try{INDEX=await j('data/index.json')}catch(e){$('#view').innerHTML='<div class="empty">Veri yüklenemedi.</div>';return}
   renderSidebar();route();
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+    let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()});}
 
 
 // --- Tüm kitapta arama ---
